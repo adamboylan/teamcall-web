@@ -63,6 +63,19 @@
     return min < 60 ? min + ' min ago' : Math.round(min / 60) + ' h ago';
   }
 
+  // Only links to the video services the app streams to, so a bad value can't send parents elsewhere.
+  // Their redirect pages (facebook.com/l.php, l.facebook.com, youtube.com/redirect) are turned away too.
+  function safeVideo(v) {
+    if (typeof v !== 'string' || !/^https:\/\/([a-z0-9-]+\.)*(youtube\.com|youtu\.be|facebook\.com|fb\.watch)\//i.test(v)) return false;
+    var u;
+    try { u = new URL(v); } catch (e) { return false; }
+    var host = u.hostname.toLowerCase(), path = u.pathname.toLowerCase();
+    if (/^(l|lm)\.facebook\.com$/.test(host)) return false;
+    if (/(^|\.)facebook\.com$/.test(host) && /^\/(l|flx\/warn)(\.php|\/|$)/.test(path)) return false;
+    if (/(^|\.)youtube\.com$/.test(host) && /^\/redirect(\/|$)/.test(path)) return false;
+    return true;
+  }
+
   function render(row) {
     var g = row.snapshot;
     app.replaceChildren();
@@ -76,8 +89,7 @@
       score.append(tr);
     });
     app.append(score);
-    // Only links to the video services the app streams to, so a bad value can't send parents elsewhere.
-    if (typeof g.video === 'string' && /^https:\/\/([a-z0-9-]+\.)*(youtube\.com|youtu\.be|facebook\.com|fb\.watch)\//i.test(g.video)) {
+    if (safeVideo(g.video)) {
       var w = el('a', 'watch', '\u25B6 Watch the video');
       w.href = g.video;
       w.rel = 'noopener noreferrer';
